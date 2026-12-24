@@ -1,6 +1,8 @@
 # CI/CD Pipeline with GitHub Actions, Docker and Nginx
 
-![Live dashboard showing the pipeline run, health checks and rollback recording](docs/images/dashboard.jpg)
+![The deployed page: past deployments race around a track at their real speeds](docs/images/dashboard.jpg)
+
+The deployed page is a small game. Each car is a real deployment, driven by its measured test, build and deploy times.
 
 [![ci-cd](https://github.com/Samarth9299/cicd-docker-nginx/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/Samarth9299/cicd-docker-nginx/actions/workflows/ci-cd.yml)
 
