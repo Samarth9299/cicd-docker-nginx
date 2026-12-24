@@ -20,6 +20,14 @@ def test_index_renders(client):
     resp = client.get("/")
     assert resp.status_code == 200
     assert b"CI/CD Pipeline" in resp.data
+    assert b"Live health checks" in resp.data
+
+
+def test_index_shows_deployed_commit(client, monkeypatch):
+    monkeypatch.setattr("app.GIT_SHA", "abc1234def")
+    page = client.get("/").data
+    assert b'data-commit="abc1234def"' in page
+    assert b"<code>abc1234</code>" in page
 
 
 def test_info_has_version_fields(client):

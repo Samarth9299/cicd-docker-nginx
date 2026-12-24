@@ -15,6 +15,7 @@ COPY app/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app/app.py .
+COPY app/templates ./templates
 
 # Run as a non-root user
 RUN useradd --create-home --uid 10001 appuser
