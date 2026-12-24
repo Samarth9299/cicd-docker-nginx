@@ -55,3 +55,8 @@ The first server was deleted after the test. A second one was then created and s
 Before the pipeline ran, Nginx was up with no app behind it:
 
 ![New server before the deployment](images/rebuild-before.jpg)
+
+Commit `9f8be52` was then pushed, and the pipeline deployed it to the new server in 1 minute 35 seconds:
+
+![Pipeline run for the rebuilt server](images/rebuild-pipeline.jpg)
+![Live site on the rebuilt server](images/rebuild-live.jpg)
