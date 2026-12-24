@@ -3,88 +3,106 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CI/CD Pipeline · {{ commit[:7] }}</title>
+<title>Deploy Grand Prix · CI/CD Pipeline · {{ commit[:7] }}</title>
 <style>
   :root {
-    --bg: #121212; --card: #181818; --raised: #1f1f1f; --line: #333;
-    --text: #fff; --muted: #b3b3b3; --green: #1ed760; --red: #f3727f; --orange: #ffa42b;
+    color-scheme: dark;
+    --bg: #121212; --card: #181818; --raised: #262626; --line: #3a3a3a; --asphalt: #2b2b2f;
+    --text: #fff; --muted: #b3b3b3; --green: #1ed760; --red: #ff4136; --yellow: #ffd12e; --purple: #c77dff;
     --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   }
   * { box-sizing: border-box; margin: 0; }
   body {
     background: var(--bg); color: var(--text); min-height: 100vh;
-    font: 400 16px/1.5 "CircularSp", "Helvetica Neue", Helvetica, Arial, sans-serif;
-    padding: 32px clamp(16px, 4vw, 56px);
+    font: 400 15px/1.45 "CircularSp", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    padding: 24px clamp(14px, 3vw, 40px);
   }
-  main { max-width: 1160px; margin: 0 auto; display: grid; gap: 20px; }
-  a { color: var(--text); }
+  main { max-width: 1240px; margin: 0 auto; display: grid; gap: 16px; }
+  a { color: inherit; }
   h2 { font-size: 16px; font-weight: 700; }
   .muted { color: var(--muted); font-size: 14px; }
-  .card { background: var(--card); border-radius: 12px; padding: 24px; min-width: 0; }
-  .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .card { background: var(--card); border-radius: 12px; padding: 18px 20px; min-width: 0; }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 6px 12px; flex-wrap: wrap; }
 
-  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
-  h1 { font-size: clamp(32px, 5vw, 56px); line-height: 1.05; letter-spacing: -.03em; font-weight: 700; text-wrap: balance; margin-top: 8px; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px 24px; flex-wrap: wrap; }
+  h1 { font-size: clamp(30px, 4.4vw, 50px); font-style: italic; line-height: 1.05; letter-spacing: -.03em; text-wrap: balance; margin-top: 4px; }
   h1 span { color: var(--green); font-variant-numeric: tabular-nums; }
   .pill { display: inline-flex; align-items: center; gap: 10px; background: var(--raised); border-radius: 9999px; padding: 10px 18px; font-weight: 700; font-size: 14px; white-space: nowrap; }
   .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
-  .up .dot { background: var(--green); animation: ping 2s infinite; }
-  .down .dot { background: var(--red); }
-  @keyframes ping { from { box-shadow: 0 0 0 0 #1ed76088; } to { box-shadow: 0 0 0 12px #1ed76000; } }
+  .up .dot { background: var(--green); } .down .dot { background: var(--red); }
 
-  .stages { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); margin-top: 28px; }
-  .stage { position: relative; text-align: center; }
-  .node {
-    width: 60px; height: 60px; margin: 0 auto 12px; border-radius: 50%; position: relative; z-index: 1;
-    display: grid; place-items: center; background: var(--raised); color: var(--muted);
-    transition: background .4s, color .4s, box-shadow .4s;
+  .grid { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(320px, 1fr); gap: 16px; }
+
+  /* Track */
+  .trackcard { position: relative; padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+  #track { display: block; width: 100%; height: auto; background: radial-gradient(circle at 45% 50%, #1c2a20, #141815 75%); touch-action: manipulation; }
+  #track text { font: 700 13px "Helvetica Neue", Helvetica, Arial, sans-serif; fill: var(--muted); }
+  .kerb { fill: none; stroke: #fff; stroke-width: 46; }
+  .kerb.red { stroke: var(--red); stroke-dasharray: 12 12; }
+  .road { fill: none; stroke: var(--asphalt); stroke-width: 38; }
+  .sector { fill: none; stroke-width: 3; opacity: .75; }
+  .pit { fill: none; stroke: var(--asphalt); stroke-width: 18; stroke-linecap: round; }
+  .flagged .kerb.red { stroke: var(--yellow); animation: blink .5s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .15; } }
+  .lights { position: absolute; top: 16px; left: 50%; transform: translate(-50%, -140%); display: flex; gap: 10px; background: #000; padding: 10px 16px; border-radius: 12px; transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
+  .lights.show { transform: translate(-50%, 0); }
+  .lights i { width: clamp(24px, 4vw, 38px); aspect-ratio: 1; border-radius: 50%; background: #2a0f0d; }
+  .lights i.on { background: var(--red); box-shadow: 0 0 24px var(--red); }
+  .banner { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%) scale(.8); opacity: 0; transition: .25s; pointer-events: none; text-align: center; font-size: clamp(24px, 4.6vw, 50px); line-height: 1.1; font-weight: 800; font-style: italic; letter-spacing: -.02em; width: 92%; text-shadow: 0 3px 18px #000, 0 0 4px #000; }
+  .banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  .banner small { display: block; font-size: 16px; font-style: normal; font-weight: 700; letter-spacing: 0; margin-top: 6px; }
+  .controls { display: flex; gap: 10px; padding: 14px 20px; align-items: center; flex-wrap: wrap; flex: 1; }
+  .controls p { flex: 1 1 200px; }
+  button { background: var(--raised); color: #fff; border: 0; border-radius: 9999px; padding: 13px 22px; cursor: pointer; font-family: inherit; font-size: 14px; font-weight: 700; touch-action: manipulation; }
+  button:hover { filter: brightness(1.15); }
+  button:active { transform: scale(.97); }
+  button:disabled { opacity: .45; cursor: default; }
+  #race { background: var(--green); color: #000; min-width: 132px; }
+  #race.armed { background: var(--red); color: #000; }
+  :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+  /* Timing tower */
+  .side { display: grid; gap: 16px; grid-template-rows: auto 1fr; min-width: 0; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-variant-numeric: tabular-nums; }
+  th { font-size: 13px; font-weight: 400; color: var(--muted); text-align: right; padding: 4px; }
+  td { text-align: right; padding: 9px 4px; font-weight: 700; border-top: 1px solid #2a2a2a; }
+  th:nth-child(-n+2), td:nth-child(-n+2) { text-align: left; }
+  td:first-child { font-style: italic; width: 26px; }
+  td code { font-family: var(--mono); font-size: 13px; }
+  .swatch { display: inline-block; width: 5px; height: 16px; border-radius: 2px; margin-right: 8px; vertical-align: -3px; }
+  .you { background: #ffffff12; }
+  td button { background: none; padding: 9px 0; margin: -9px 0; line-height: inherit; border-radius: 4px; font-size: 14px; white-space: nowrap; }
+  .gate { stroke: var(--green); stroke-width: 5; transition: stroke .2s; } .gate.used { stroke: #666; }
+  .best { color: var(--purple); }
+  .key { margin-top: 10px; }
+  .control { display: flex; flex-direction: column; }
+  #log { list-style: none; padding: 0; margin-top: 10px; font: 13px/1.6 var(--mono); height: 132px; min-height: 132px; overflow: auto; color: #d0d0d0; flex: 1 1 0px; }
+  #log .g { color: var(--green); } #log .r { color: var(--red); } #log .y { color: var(--yellow); }
+
+  /* Telemetry */
+  .tele { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 32px; align-items: end; }
+  .tele .head { grid-column: 1 / -1; }
+  .eq { display: flex; align-items: flex-end; gap: 4px; height: 76px; }
+  .eq i { flex: 1; height: 5%; border-radius: 2px 2px 0 0; background: var(--line); transition: height .3s cubic-bezier(.2, .8, .2, 1); }
+  .eq i.ok { background: var(--green); } .eq i.slow { background: var(--yellow); } .eq i.fast { background: var(--purple); } .eq i.bad { background: var(--red); }
+  dl { display: flex; gap: 28px; }
+  dt { color: var(--muted); font-size: 14px; white-space: nowrap; }
+  dd { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; white-space: nowrap; min-width: 82px; }
+
+  footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 24px; }
+  code { font-family: var(--mono); font-size: 13px; }
+
+  @media (max-width: 940px) {
+    .grid, .tele { grid-template-columns: minmax(0, 1fr); }
+    .side { grid-template-rows: none; }
+    dl { justify-content: space-between; gap: 12px; } dd { font-size: 20px; min-width: 0; }
+    .eq { gap: 3px; }
+    .controls { padding: 14px; } .controls button { flex: 1 1 auto; }
+    .controls p { flex-basis: 100%; }
+    .lights { gap: 6px; padding: 7px 10px; top: 8px; }
+    #track text { font-size: 18px; }
   }
-  .node svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .stage.success .node { background: var(--green); color: #000; box-shadow: 0 0 32px #1ed76040; }
-  .stage.failure .node { background: var(--red); color: #000; }
-  .stage.running .node { box-shadow: 0 0 0 2px var(--orange); color: var(--orange); }
-  .stage + .stage::before { content: ""; position: absolute; top: 29px; right: 50%; width: 100%; height: 2px; background: var(--line); }
-  .stage + .stage::after {
-    content: ""; position: absolute; top: 26px; right: 50%; width: 100%; height: 8px; opacity: 0;
-    background: radial-gradient(closest-side, var(--green), transparent) no-repeat 0 / 56px 8px;
-  }
-  .stage.success + .stage.success::before { background: #1ed76066; }
-  .stage.success + .stage.success::after { opacity: 1; animation: flow 4s linear infinite; animation-delay: calc(var(--i) * 1s - 4s); }
-  @keyframes flow { 0% { background-position: -56px 0; } 25%, 100% { background-position: calc(100% + 56px) 0; } }
-  .stage b { display: block; }
-  .stage small { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
-
-  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-  .health { display: flex; flex-direction: column; }
-  .eq { display: flex; align-items: flex-end; gap: 4px; flex: 1; height: 150px; min-height: 150px; margin: 20px 0 16px; }
-  .eq i { flex: 1; height: 3%; border-radius: 3px 3px 0 0; background: var(--line); transition: height .35s cubic-bezier(.2, .8, .2, 1); }
-  .eq i.ok { background: var(--green); }
-  .eq i.bad { background: var(--red); }
-  dl { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 12px; }
-  dt { color: var(--muted); font-size: 14px; }
-  dd { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
-
-  button {
-    background: var(--green); color: #000; border: 0; border-radius: 9999px; padding: 10px 20px; cursor: pointer;
-    font: 700 14px/1 inherit; font-family: inherit; font-size: 14px; font-weight: 700;
-  }
-  button:hover { filter: brightness(1.1); }
-  button:disabled { background: var(--raised); color: var(--muted); cursor: default; }
-  :focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
-  pre { font: 13px/1.65 var(--mono); background: #000; border-radius: 8px; padding: 16px; margin: 16px 0 12px; height: 188px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: #cbcbcb; }
-  pre .g { color: var(--green); } pre .r { color: var(--red); } pre .o { color: var(--orange); } pre .w { color: #fff; }
-
-  footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 24px; }
-  code { font-family: var(--mono); font-size: 13px; color: var(--text); }
-
-  @media (max-width: 820px) {
-    .row { grid-template-columns: 1fr; }
-    .node { width: 44px; height: 44px; } .node svg { width: 20px; height: 20px; }
-    .stage + .stage::before { top: 21px; } .stage + .stage::after { top: 18px; }
-    .stage b, .stage small { font-size: 13px; }
-    .card { padding: 20px 16px; }
-  }
-  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .flagged .kerb.red { animation: none; } }
 </style>
 </head>
 <body data-commit="{{ commit }}" data-started="{{ started_at }}">
@@ -92,45 +110,57 @@
   <header>
     <div>
       <p class="muted">CI/CD Pipeline: GitHub Actions, Docker, EC2 and Nginx</p>
-      <h1>Pushed to GitHub.<br>Live <span id="ttl">about 90 seconds</span> later.</h1>
+      <h1>Lights out. Live in <span id="ttl">about 90 seconds</span>.</h1>
     </div>
     <p class="pill" id="status" role="status"><span class="dot"></span><span id="status-text">Checking</span></p>
   </header>
 
-  <section class="card">
-    <div class="head">
-      <h2>How commit <code>{{ commit[:7] }}</code> got here</h2>
-      <span class="muted" id="run-note">Loading this run from GitHub</span>
+  <div class="grid">
+    <section class="card trackcard" aria-label="Race track">
+      <svg id="track" viewBox="0 0 760 420" role="img" aria-label="Cars racing around a track. Each car is a real deployment.">
+        <path class="pit" d="M650 392 H270 Q240 392 226 372"/>
+        <path class="kerb" d=""/><path class="kerb red" d=""/><path class="road" id="road" d=""/>
+        <g id="sectors"></g><g id="line"></g><g id="gates"></g><g id="labels"></g>
+        <g id="cars"></g><g id="fx"></g>
+      </svg>
+      <div class="lights" id="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="banner" id="banner" aria-hidden="true"></div>
+      <div class="controls">
+        <button id="race" type="button">Start race</button>
+        <button id="crash" type="button">Crash a release</button>
+        <button id="sound" type="button" aria-pressed="false">Sound: off</button>
+        <p class="muted" id="hint">Pick a car in the table. Launch when the red lights go out, then boost on each green gate. Use the button or the space bar.</p>
+      </div>
+    </section>
+
+    <div class="side">
+      <section class="card">
+        <div class="head"><h2>Real deployment times</h2><span class="muted" id="source">GitHub Actions</span></div>
+        <table>
+          <thead><tr><th>P</th><th>Commit</th><th>Test</th><th>Build</th><th>Deploy</th><th>Lap</th></tr></thead>
+          <tbody id="tower"></tbody>
+        </table>
+        <p class="muted key">Seconds from push to live. Choose a commit to drive it. In a race, your lap includes your launch and boosts.</p>
+      </section>
+      <section class="card control">
+        <h2>Race control</h2>
+        <ol id="log" tabindex="0" aria-live="polite"></ol>
+      </section>
     </div>
-    <ol class="stages">
-      <li class="stage" id="s-push" style="--i:0"><div class="node"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M2 12h6M16 12h6"/></svg></div><b>Push</b><small>&nbsp;</small></li>
-      <li class="stage" id="s-test" style="--i:1"><div class="node"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><b>Test</b><small>&nbsp;</small></li>
-      <li class="stage" id="s-build-push" style="--i:2"><div class="node"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg></div><b>Build</b><small>&nbsp;</small></li>
-      <li class="stage" id="s-deploy" style="--i:3"><div class="node"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></div><b>Deploy</b><small>&nbsp;</small></li>
-      <li class="stage" id="s-live" style="--i:4"><div class="node"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div><b>Live</b><small>&nbsp;</small></li>
-    </ol>
-  </section>
-
-  <div class="row">
-    <section class="card health">
-      <div class="head"><h2>Live health checks</h2><span class="muted">One bar per real response</span></div>
-      <div class="eq" id="eq" aria-hidden="true"></div>
-      <dl>
-        <div><dt>Response</dt><dd id="ms">–</dd></div>
-        <div><dt>Passed</dt><dd id="passed">–</dd></div>
-        <div><dt>Release uptime</dt><dd id="uptime">–</dd></div>
-      </dl>
-    </section>
-
-    <section class="card">
-      <div class="head"><h2>What happens when a release is broken</h2><button id="replay" type="button">Replay</button></div>
-      <pre id="term" tabindex="0" aria-label="Recorded rollback test"></pre>
-      <p class="muted">Recording of a real test on 24 December 2026, played faster than the original 38 seconds.</p>
-    </section>
   </div>
 
+  <section class="card tele">
+    <div class="head"><h2>Live health checks</h2><span class="muted">Every bar is a real response from this server. <span class="best">Purple</span> is the fastest.</span></div>
+    <div class="eq" id="eq" aria-hidden="true"></div>
+    <dl>
+      <div><dt>Response</dt><dd id="ms">–</dd></div>
+      <div><dt>Passed</dt><dd id="passed">–</dd></div>
+      <div><dt>Release uptime</dt><dd id="uptime">–</dd></div>
+    </dl>
+  </section>
+
   <footer class="muted">
-    <span>Container <code>{{ hostname }}</code></span>
+    <span>Release <code>{{ commit[:7] }}</code> in container <code>{{ hostname }}</code></span>
     <span><a href="https://github.com/{{ repo }}">Source code</a> · <a href="https://github.com/{{ repo }}/blob/main/docs/deployment-test.md">Test results</a></span>
   </footer>
 </main>
@@ -140,100 +170,355 @@ const $ = id => document.getElementById(id);
 const { commit, started } = document.body.dataset;
 const API = "https://api.github.com/repos/{{ repo }}/actions/runs";
 const wait = ms => new Promise(r => setTimeout(r, ms));
+const COLORS = ["#1ed760", "#ff4136", "#4aa3ff", "#ffa42b", "#f5f5f5"];
 
-/* Pipeline: real stages of the run that deployed this commit */
-function stage(name, state, note) {
-  const el = $("s-" + name);
-  el.className = "stage " + state;
-  el.querySelector("small").textContent = note;
+/* Real deployments: [test, build, deploy] in seconds, waiting time included.
+   These four are saved so the race still works when GitHub limits requests. */
+let laps = [
+  { id: 51598673929, sha: "c839948", s: [16, 34, 29] },
+  { id: 51596804240, sha: "9f8be52", s: [30, 33, 32] },
+  { id: 51595511871, sha: "a154c17", s: [25, 52, 28] },
+  { id: 51594861626, sha: "2025908", s: [27, 38, 31] },
+];
+const total = l => l.s[0] + l.s[1] + l.s[2];
+const newest = () => laps[0];
+let state = "idle", me = 0;
+
+/* ---------- Track ---------- */
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent, text) {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (text) n.textContent = text;
+  parent?.append(n);
+  return n;
 }
-const secs = (a, b) => Math.round((new Date(b) - new Date(a)) / 1000);
+const D = "M380 350 L150 350 C60 350 40 290 80 240 C110 200 90 170 70 130 C50 70 110 40 170 60 C230 80 230 150 290 160 C350 170 360 70 430 55 C500 40 520 100 580 100 C650 100 710 110 710 180 C710 250 600 212 600 262 C600 308 688 268 700 308 C708 350 660 350 620 350 Z";
+document.querySelectorAll(".kerb, .road").forEach(p => p.setAttribute("d", D));
+const road = $("road"), L = road.getTotalLength();
+const mod = s => ((s % L) + L) % L;
+function at(s, off = 0) {
+  const a = road.getPointAtLength(mod(s - 1)), b = road.getPointAtLength(mod(s + 1));
+  const t = Math.atan2(b.y - a.y, b.x - a.x);
+  return { x: (a.x + b.x) / 2 - Math.sin(t) * off, y: (a.y + b.y) / 2 + Math.cos(t) * off, r: t * 180 / Math.PI };
+}
+["#4aa3ff", "#ffd12e", "#ff4136"].forEach((c, i) => {
+  el("path", { d: D, class: "sector", stroke: c, "stroke-dasharray": `${L / 3 - 12} ${L}`, "stroke-dashoffset": -(i * L / 3 + 6) }, $("sectors"));
+});
+for (let r = 0; r < 8; r++) for (let c = 0; c < 2; c++)
+  el("rect", { x: 376 + c * 5, y: 331 + r * 4.75, width: 5, height: 4.75, fill: (r + c) % 2 ? "#111" : "#fff" }, $("line"));
+[["Test", 128, 214], ["Build", 420, 112], ["Deploy", 500, 262], ["Pits", 420, 412]].forEach(([t, x, y]) => el("text", { x, y }, $("labels"), t));
 
-async function loadRun(triesLeft) {
-  try {
-    const get = async url => { const r = await fetch(url); if (!r.ok) throw new Error(r.status); return r.json(); };
-    const run = (await get(`${API}?head_sha=${commit}`)).workflow_runs[0];
-    if (!run) throw new Error("no run");
-    const { jobs } = await get(`${API}/${run.id}/jobs`);
-    stage("push", "success", new Date(run.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
-    for (const j of jobs) {
-      if (!$("s-" + j.name)) continue;
-      if (j.status === "completed") stage(j.name, j.conclusion === "success" ? "success" : "failure", `${secs(j.started_at, j.completed_at)} s`);
-      else stage(j.name, "running", "running");
-    }
-    $("run-note").textContent = `Run #${run.run_number} on GitHub Actions`;
-    const deploy = jobs.find(j => j.name === "deploy");
-    if (deploy?.conclusion === "success") $("ttl").textContent = `${secs(run.created_at, deploy.completed_at)} seconds`;
-    else if (triesLeft) setTimeout(loadRun, 15000, triesLeft - 1);
-  } catch {
-    $("run-note").textContent = "GitHub details unavailable right now";
+const GATES = [1 / 6, 1 / 2, 5 / 6];
+const gates = GATES.map(g => { const a = at(g * L, -19), b = at(g * L, 19); return el("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: "gate" }, $("gates")); });
+
+function makeCar(color, you) {
+  const g = el("g", {}, $("cars"));
+  if (you) el("circle", { r: 21, fill: "none", stroke: color, "stroke-width": 1.5, opacity: .7 }, g);
+  for (const [x, y] of [[-12, -8], [-12, 5], [6, -8], [6, 5]]) el("rect", { x, y, width: 7, height: 3.4, rx: 1, fill: "#000" }, g);
+  el("path", { d: "M17 0 L9 -2.2 L4 -5 L-9 -5 L-13 -2.5 V2.5 L-9 5 L4 5 L9 2.2 Z", fill: color }, g);
+  el("rect", { x: 13, y: -7, width: 3.5, height: 14, rx: 1, fill: color }, g);
+  el("rect", { x: -16.5, y: -6.5, width: 4, height: 13, rx: 1, fill: color }, g);
+  el("circle", { cx: -1, r: 2.6, fill: "#111" }, g);
+  return g;
+}
+function place(g, s, off, spin = 0) {
+  const p = at(s, off);
+  g.setAttribute("transform", `translate(${p.x} ${p.y}) rotate(${p.r + spin})`);
+  return p;
+}
+const lane = i => i % 2 ? 8 : -8;
+const gridSlot = i => -(26 + i * 24);
+
+let cars = [];
+function buildCars() {
+  $("cars").textContent = "";
+  cars = laps.map((lap, i) => ({ lap, i, color: COLORS[i % COLORS.length], delay: 0 }));
+  [...cars].reverse().forEach(c => c.g = makeCar(c.color, c.i === me));
+  cars.forEach(c => place(c.g, gridSlot(c.i), lane(c.i)));
+}
+/* Share of the lap done after t real seconds: one third per pipeline stage */
+function progress(lap, t) {
+  let p = 0;
+  for (const s of lap.s) { if (t <= 0) break; p += Math.min(1, t / s) / 3; t -= s; }
+  return p;
+}
+function burst(x, y, colors, n, spread) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (let i = 0; i < n; i++) {
+    const c = el("circle", { cx: x, cy: y, r: 2 + Math.random() * 4, fill: colors[i % colors.length] }, $("fx"));
+    const a = Math.random() * 6.28, d = spread * (.3 + Math.random());
+    c.animate([{ transform: "none", opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d}px)`, opacity: 0 }],
+      { duration: 700 + Math.random() * 900, easing: "cubic-bezier(.1,.7,.3,1)" }).onfinish = () => c.remove();
   }
 }
 
-/* Equaliser: every bar is one request to /health */
-const BARS = 36, eq = $("eq"), samples = [];
-for (let i = 0; i < BARS; i++) eq.append(document.createElement("i"));
-let passed = 0, total = 0;
+/* ---------- Timing tower, messages, sound ---------- */
+function tower(rows) {
+  const best = [0, 1, 2].map(k => Math.min(...laps.map(l => l.s[k])));
+  const bestLap = Math.min(...rows.map(r => r.time));
+  $("tower").replaceChildren(...rows.map((r, i) => {
+    const tr = document.createElement("tr");
+    if (r.car.i === me) tr.className = "you";
+    const cell = (text, cls) => { const td = document.createElement("td"); td.textContent = text; if (cls) td.className = cls; tr.append(td); return td; };
+    cell(i + 1);
+    const name = cell("");
+    const sw = document.createElement("span"); sw.className = "swatch"; sw.style.background = r.car.color;
+    const code = document.createElement("code"); code.textContent = r.car.lap.sha;
+    if (state === "idle" || state === "done") {
+      const pick = document.createElement("button"); pick.type = "button"; pick.append(sw, code, r.car.i === me ? " You" : "");
+      pick.setAttribute("aria-label", `Drive ${r.car.lap.sha}`); pick.setAttribute("aria-pressed", r.car.i === me);
+      pick.onclick = () => { me = r.car.i; banner(""); $("fx").textContent = ""; buildCars(); showTimes(); document.querySelector(".you button").focus(); };
+      name.append(pick);
+    } else name.append(sw, code, r.car.i === me ? " You" : "");
+    r.car.lap.s.forEach((v, k) => cell(r.done > k ? v : "·", r.done > k && v === best[k] ? "best" : ""));
+    cell(r.label, r.done > 2 && r.time === bestLap ? "best" : "");
+    return tr;
+  }));
+}
+const showTimes = () => tower(cars.map(c => ({ car: c, time: total(c.lap), done: 3, label: total(c.lap) })).sort((a, b) => a.time - b.time));
 
+function say(text, cls = "") {
+  const li = document.createElement("li"); li.textContent = text; li.className = cls;
+  $("log").append(li); $("log").scrollTop = 1e6;
+  return li;
+}
+function banner(text, sub = "", color = "#fff") {
+  const b = $("banner"); b.classList.toggle("show", !!text);
+  if (!text) return;
+  b.textContent = text; b.style.color = color;
+  if (sub) { const s = document.createElement("small"); s.textContent = sub; b.append(s); }
+}
+let audio, engine, soundOn = false;
+function beep(f, d = .15) {
+  if (!soundOn) return;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.frequency.value = f; g.gain.setValueAtTime(.08, audio.currentTime); g.gain.exponentialRampToValueAtTime(.0001, audio.currentTime + d);
+  o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + d);
+}
+function rev(on, pitch = 90) {
+  if (engine && (!on || !soundOn)) { engine.o.stop(); engine = null; }
+  if (!on || !soundOn) return;
+  if (!engine) {
+    const o = audio.createOscillator(), g = audio.createGain(), f = audio.createBiquadFilter();
+    o.type = "sawtooth"; f.type = "lowpass"; f.frequency.value = 700; g.gain.value = .035;
+    o.connect(f).connect(g).connect(audio.destination); o.start(); engine = { o };
+  }
+  engine.o.frequency.setTargetAtTime(pitch, audio.currentTime, .05);
+}
+$("sound").onclick = () => {
+  soundOn = !soundOn; audio ||= new AudioContext(); audio.resume();
+  $("sound").textContent = `Sound: ${soundOn ? "on" : "off"}`; $("sound").setAttribute("aria-pressed", soundOn);
+  if (soundOn) beep(660); else rev(false);
+};
+
+/* ---------- Race ---------- */
+const lamps = [...$("lights").children];
+let lightsOutAt = 0, launch = null, boost = 0, myP = 0, used = [];
+
+function busy(on) { $("crash").disabled = on; }
+function frames(fn) {
+  return new Promise(done => { const t0 = performance.now(); (function f(now) { fn(Math.max(0, now - t0)) ? done() : requestAnimationFrame(f); })(t0); });
+}
+
+async function startRace() {
+  state = "lights"; busy(true); banner(""); launch = null; lightsOutAt = boost = myP = 0; used = []; gates.forEach(g => g.classList.remove("used"));
+  $("fx").textContent = ""; $("log").textContent = "";
+  buildCars(); showTimes();
+  const b = $("race"); b.textContent = "Launch"; b.className = "armed";
+  $("hint").textContent = "Wait for all five lights to go out.";
+  say("Formation lap complete. Cars on the grid.");
+  $("lights").classList.add("show"); await wait(600);
+  for (const l of lamps) { l.className = "on"; beep(440); await wait(650); }
+  await wait(500 + Math.random() * 1800);
+  lamps.forEach(l => l.className = ""); lightsOutAt = performance.now(); beep(880, .5);
+  say("Lights out!", "g");
+    setTimeout(() => $("lights").classList.remove("show"), 900);
+  await run();
+}
+
+let flashTimer;
+function flash(text, sub, color) { banner(text, sub, color); clearTimeout(flashTimer); flashTimer = setTimeout(() => banner(""), 700); }
+
+/* Boosts are a game bonus; the times in the table stay real */
+function hitBoost() {
+  if (myP < .06 || myP >= 1) return;
+  const k = GATES.findIndex((g, i) => !used.includes(i) && Math.abs(myP - g) < .05);
+  if (k < 0) { boost -= 2; flash("Missed", "2 seconds lost", "var(--yellow)"); beep(160, .3); return; }
+  const perfect = Math.abs(myP - GATES[k]) < .018, gain = perfect ? 6 : 3;
+  used.push(k); gates[k].classList.add("used"); boost += gain;
+  flash(perfect ? "Perfect!" : "Good", `${gain} seconds gained`, "var(--green)"); beep(perfect ? 1320 : 990, .25);
+  const at0 = at(GATES[k] * L); burst(at0.x, at0.y, ["#1ed760", "#fff"], perfect ? 26 : 10, 50);
+}
+
+function hitLaunch() {
+  if (launch !== null) { if (state === "race") hitBoost(); return; }
+  if (state === "lights" && !lightsOutAt) {
+    launch = 5; say("Jump start. 5 second penalty.", "r"); banner("Jump start", "5 second penalty", "var(--red)");
+    flashTimer = setTimeout(() => banner(""), 1200);
+  } else if (lightsOutAt) {
+    launch = (performance.now() - lightsOutAt) / 1000;
+    say(`Your reaction: ${launch.toFixed(3)} s`, launch < .3 ? "g" : "y");
+  }
+}
+
+async function run() {
+  state = "race";
+  const longest = Math.max(...laps.map(total)), speed = longest / 13;   // slowest car takes 13 seconds on screen
+  say(`Replaying real deployments at ${speed.toFixed(0)}× speed.`);
+  const finished = [], announced = new Set(), last = new Map();
+  let parkedAt = 0, eased = 0, before = 0;
+  $("race").textContent = "Boost";
+  $("hint").textContent = "Hit Boost exactly when your car crosses a green gate.";
+  await frames(ms => {
+    if (launch === null && ms > 2500) { launch = 2.5; say("Slow getaway: 2.5 s lost.", "y"); }
+    eased += (boost - eased) * Math.min(1, (ms - before) / 160); before = ms;
+    if (launch !== null && ms > 0) $("race").className = "";
+    const rows = cars.map(c => {
+      const mine = c.i === me;
+      const late = !mine ? 0 : launch === null ? null : launch - boost;   // game seconds on top of the real lap
+      const clock = ms / 1000 * speed;
+      const t = late === null ? 0 : mine ? clock - launch + eased : clock;
+      const p = progress(c.lap, t), time = total(c.lap) + (late || 0);
+      const done = Math.floor(p * 3 + 1e-6);
+      if (mine) myP = p;
+      if (p >= 1 && !finished.includes(c)) {
+        finished.push(c); c.finishMs = ms; c.pos = finished.length;
+        say(`P${c.pos}  ${c.lap.sha}  ${mine ? time.toFixed(2) : time} s`, mine ? "g" : "");
+        beep(mine ? 990 : 520, .3);
+      }
+      const roll = c.finishMs ? Math.min(1, (ms - c.finishMs) / 1400) : 0;
+      const s = p * L + gridSlot(c.i) * (1 - Math.min(1, p * 6)) + (1 - (1 - roll) ** 2) * (170 - (c.pos || 0) * 32);
+      place(c.g, s, lane(c.i));
+      if (mine) { rev(p < 1, 90 + (last.has(c) ? Math.min(260, (s - last.get(c)) * 45) : 0)); last.set(c, s); }
+      return { car: c, p, time, done, label: p >= 1 ? (mine ? time.toFixed(2) : time) : `${Math.round(p * 100)}%` };
+    });
+    const you = rows[me];
+    ["Tests passed", "Image built and pushed"].forEach((m, k) => {
+      if (you.done > k && !announced.has(k)) { announced.add(k); say(`You: ${m} (${you.car.lap.s[k]} s)`); }
+    });
+    rows.sort((a, b) => (b.p >= 1) - (a.p >= 1) || (a.p >= 1 ? a.time - b.time : b.p - a.p));
+    tower(rows);
+    if (finished.length === cars.length && !parkedAt) parkedAt = ms;
+    return parkedAt && ms - parkedAt > 1500;
+  });
+  rev(false);
+  const order = cars.map(c => ({ c, t: total(c.lap) + (c.i === me ? launch - boost : 0) })).sort((a, b) => a.t - b.t);
+  const pos = order.findIndex(o => o.c.i === me) + 1, how = `${launch === 5 ? "jump start" : `reaction ${launch.toFixed(3)} s`}, ${used.length} of 3 gates`;
+  banner(pos === 1 ? "You win!" : `You finish P${pos}`, `${order[pos - 1].t.toFixed(2)} s, ${how}`, pos === 1 ? "var(--green)" : "#fff");
+  if (pos === 1) burst(380, 200, COLORS, 90, 260);
+  $("hint").textContent = me === 0 ? "Too easy? Pick a slower car in the table and win with that." : "Hit all three gates perfectly to beat the faster cars.";
+  $("race").textContent = "Race again"; $("race").className = "";
+  clearTimeout(flashTimer);
+  state = "done"; busy(false);
+  document.querySelectorAll("#tower tr").length && tower(order.map(o => ({ car: o.c, time: o.t, done: 3, label: o.c.i === me ? o.t.toFixed(2) : o.t })));
+}
+
+/* ---------- Crash: replay of the recorded rollback test ---------- */
+async function crash() {
+  state = "crash"; showTimes(); $("race").disabled = true; busy(true); banner(""); $("fx").textContent = ""; $("log").textContent = "";
+  $("hint").textContent = "Replay of a real test on 24 December 2026, shorter than the original 38 seconds.";
+  $("cars").textContent = "";
+  const good = makeCar(COLORS[0], false), bad = makeCar("#9a9a9a", false);
+  let slow = place(good, 60, 0);
+  say("$ deploy-app nginx alpine"); say("Wrong image sent out on purpose.", "y");
+  setTimeout(() => good.setAttribute("opacity", 0), 500);
+  say("Old container stopped. The site is down.", "y");
+  await frames(ms => { const k = Math.min(1, ms / 2600); rev(k < 1, 90 + k * 220); slow = place(bad, -60 + (L * .8 + 60) * k * k * (1.6 - .6 * k), 0); return k === 1; });
+  rev(false); beep(90, .7);
+  $("track").classList.add("flagged");
+  burst(slow.x, slow.y, ["#777", "#aaa", "#ffa42b", "#ff4136"], 60, 70);
+  const from = L * .8;
+  frames(ms => { const k = Math.min(1, ms / 900), e = 1 - (1 - k) ** 3; place(bad, from + 34 * e, 30 * e, 560 * e); return k === 1; });
+  banner("Yellow flag", "The new release does not answer", "var(--yellow)");
+  const li = say("Health check 1 of 15: no answer", "y");
+  for (let i = 1; i <= 15; i++) { li.textContent = `Health check ${i} of 15: no answer`; if (i % 3 === 0) burst(slow.x, slow.y, ["#666", "#888"], 4, 34); await wait(140); }
+  say("New container failed its health check.", "r"); await wait(500);
+  banner("Box, box", "Rolling back to 2025908", "#fff");
+  say("Rolling back to samarth9299/cicd-demo:2025908"); await wait(900);
+  bad.remove(); banner(""); $("track").classList.remove("flagged");
+  good.setAttribute("opacity", 1);
+  const pit = document.querySelector(".pit"), PL = pit.getTotalLength();
+  await frames(ms => {
+    const k = Math.min(1, ms / 1300), a = pit.getPointAtLength(PL * k), b = pit.getPointAtLength(Math.min(PL, PL * k + 2)), c = pit.getPointAtLength(Math.max(0, PL * k - 2));
+    good.setAttribute("transform", `translate(${a.x} ${a.y}) rotate(${Math.atan2(b.y - c.y, b.x - c.x) * 180 / Math.PI})`); rev(true, 100 + 60 * k); return k === 1;
+  });
+  await frames(ms => { const k = Math.min(1, ms / 2300), e = k * k * (3 - 2 * k); place(good, 154 + (L - 154) * e, 14 * (1 - Math.min(1, k * 8))); rev(k < 1, 160 + 160 * Math.sin(k * 3.14)); return k === 1; });
+  rev(false); beep(990, .4);
+  say("Rollback OK. Old version healthy again.", "g");
+  banner("Back on track", "Took 38 seconds in the real test", "var(--green)");
+  burst(380, 350, [COLORS[0], "#fff"], 40, 120);
+  $("race").disabled = false; $("race").textContent = "Start race"; state = "done"; busy(false); showTimes();
+}
+
+$("race").addEventListener("pointerdown", () => { if (state === "lights" || state === "race") hitLaunch(); });
+$("race").addEventListener("click", e => {
+  if (state === "idle" || state === "done") startRace();
+  else if (e.detail === 0) hitLaunch();                    // keyboard or assistive technology
+});
+addEventListener("keydown", e => {
+  if (e.code !== "Space" || e.repeat || (state !== "lights" && state !== "race")) return;
+  e.preventDefault(); hitLaunch();
+});
+$("crash").onclick = crash;
+
+/* ---------- Newer deployments from GitHub ---------- */
+async function loadRuns(triesLeft) {
+  try {
+    const get = async url => { const r = await fetch(url); if (!r.ok) throw new Error(r.status); return r.json(); };
+    const runs = (await get(`${API}?branch=main&per_page=8`)).workflow_runs;
+    const known = new Map(laps.map(l => [l.id, l]));
+    for (const r of runs.filter(r => r.conclusion === "success" && !known.has(r.id) && r.id > 51598673929).slice(0, 5)) {
+      const jobs = Object.fromEntries((await get(`${API}/${r.id}/jobs`)).jobs.map(j => [j.name, j]));
+      if (jobs.deploy?.conclusion !== "success") continue;
+      const t = [r.created_at, ...["test", "build-push", "deploy"].map(n => jobs[n].completed_at)].map(x => new Date(x) / 1000);
+      known.set(r.id, { id: r.id, sha: r.head_sha.slice(0, 7), s: [t[1] - t[0], t[2] - t[1], t[3] - t[2]] });
+    }
+    if (state !== "idle" && state !== "done") await wait(20000);
+    if (state === "idle" || state === "done") {
+      const fresh = [...known.values()].sort((a, b) => b.id - a.id).slice(0, 5);
+      if (fresh[0].id !== newest().id || fresh.length !== laps.length) { laps = fresh; me = 0; if (state === "idle") buildCars(); }
+      if (state === "idle") showTimes();
+    }
+    const live = laps.find(l => l.sha === commit.slice(0, 7));
+    if (live) $("ttl").textContent = `${total(live)} seconds`;
+    else if (triesLeft) { $("source").textContent = "This release is still on its lap"; setTimeout(loadRuns, 15000, triesLeft - 1); return; }
+    $("source").textContent = "Live from GitHub Actions";
+  } catch { $("source").textContent = "Saved results"; }
+}
+
+/* ---------- Health checks: every bar is one request ---------- */
+const BARS = 60, samples = [];
+for (let i = 0; i < BARS; i++) $("eq").append(document.createElement("i"));
+let passed = 0, asked = 0;
 async function beat() {
   if (document.hidden) return;
   const t0 = performance.now();
   let ok = false;
   try { ok = (await fetch("/health", { cache: "no-store", signal: AbortSignal.timeout(4000) })).ok; } catch { /* counted as failed */ }
-  const ms = Math.round(performance.now() - t0);
-  total++; if (ok) passed++;
+  const ms = performance.now() - t0;
+  asked++; if (ok) passed++;
   samples.push({ ms, ok }); if (samples.length > BARS) samples.shift();
-  const top = Math.max(...samples.map(s => s.ms), 1);
+  const good = samples.filter(s => s.ok).map(s => s.ms).sort((a, b) => a - b);
+  const mid = good[good.length >> 1] || 1, top = mid * 2.5;
   samples.forEach((s, i) => {
-    const bar = eq.children[BARS - samples.length + i];
-    bar.className = s.ok ? "ok" : "bad";
-    bar.style.height = Math.max(6, s.ms / top * 100) + "%";
+    const bar = $("eq").children[BARS - samples.length + i];
+    bar.className = !s.ok ? "bad" : s.ms === good[0] ? "fast" : s.ms > mid * 1.6 ? "slow" : "ok";
+    bar.style.height = Math.min(100, Math.max(8, s.ms / top * 100)) + "%";
   });
-  $("ms").textContent = ok ? `${ms} ms` : "no reply";
-  $("passed").textContent = `${passed} / ${total}`;
+  $("ms").textContent = ok ? `${Math.round(ms)} ms` : "no reply";
+  $("passed").textContent = `${passed}/${asked}`;
   $("status").className = "pill " + (ok ? "up" : "down");
   $("status-text").textContent = ok ? "Live and healthy" : "Not responding";
-  stage("live", ok ? "success" : "failure", ok ? "healthy" : "no reply");
 }
-
 function tick() {
-  const s = Math.max(0, Math.floor((Date.now() - new Date(started)) / 1000));
-  const p = n => String(n).padStart(2, "0");
-  const d = Math.floor(s / 86400);
+  const s = Math.max(0, Math.floor((Date.now() - new Date(started)) / 1000)), p = n => String(n).padStart(2, "0"), d = Math.floor(s / 86400);
   $("uptime").textContent = (d ? d + "d " : "") + `${p(Math.floor(s / 3600) % 24)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
 }
 
-/* Rollback: recorded output, see docs/deployment-test.md */
-const LOG = [
-  ["w", "$ deploy-app nginx alpine   # wrong image, on purpose"],
-  ["", "==> Pulling nginx:alpine"],
-  ["", "==> Starting nginx:alpine"],
-  ["o", "health check: connection reset (15 attempts)", 15],
-  ["r", "!! New container failed its health check"],
-  ["o", "==> Rolling back to samarth9299/cicd-demo:2025908"],
-  ["g", "==> Rollback OK"],
-];
-function print(cls, text) {
-  const line = document.createElement("div");
-  line.className = cls; line.textContent = text;
-  $("term").append(line); $("term").scrollTop = 1e6;
-  return line;
-}
-async function replay() {
-  $("replay").disabled = true; $("term").textContent = "";
-  for (const [cls, text, attempts] of LOG) {
-    if (attempts) {
-      const line = print(cls, "");
-      for (let i = 1; i <= attempts; i++) { line.textContent = `health check: connection reset (${i} of ${attempts})`; await wait(130); }
-    } else print(cls, text);
-    await wait(650);
-  }
-  $("replay").disabled = false;
-}
-
-LOG.forEach(([cls, text]) => print(cls, text));
-$("replay").addEventListener("click", replay);
-loadRun(8); beat(); tick();
+buildCars(); showTimes();
+say("Welcome to the Deploy Grand Prix."); say("Every car is a real deployment of this site."); say("Press Start race.", "g");
+loadRuns(8); beat(); tick();
 setInterval(beat, 1000); setInterval(tick, 1000);
 </script>
 </body>
