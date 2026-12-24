@@ -65,7 +65,7 @@ docker compose up --build
 
 ## Deploy to AWS (one-time setup)
 
-1. **Launch an EC2 instance**: Ubuntu 24.04, t2.micro/t3.micro. Its security group should allow 22 (SSH, from your IP only), 80 and 443.
+1. **Launch an EC2 instance**: Ubuntu 24.04, t2.micro/t3.micro. Its security group should allow 22, 80 and 443. Port 22 must be reachable from GitHub Actions, whose runners use changing addresses, so limiting it to your own IP blocks the deploy. Use key-only login, and delete or restrict the server after a demo.
 2. **Copy the repo to the server and run the setup script**:
    ```bash
    git clone https://github.com/Samarth9299/cicd-docker-nginx.git
