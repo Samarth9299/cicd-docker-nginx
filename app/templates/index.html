@@ -28,6 +28,10 @@
   h1 { font-size: clamp(30px, 4.4vw, 50px); font-style: italic; line-height: 1.05; letter-spacing: -.03em; text-wrap: balance; margin-top: 4px; }
   h1 span { color: var(--green); font-variant-numeric: tabular-nums; }
   .pill { display: inline-flex; align-items: center; gap: 10px; background: var(--raised); border-radius: 9999px; padding: 10px 18px; font-weight: 700; font-size: 14px; white-space: nowrap; }
+  .top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .play { display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; border-radius: 9999px; background: #fff; color: #000; font-weight: 700; font-size: 14px; text-decoration: none; white-space: nowrap; }
+  .play:hover { background: var(--green); }
+  .play:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
   .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
   .up .dot { background: var(--green); } .down .dot { background: var(--red); }
 
@@ -112,7 +116,10 @@
       <p class="muted">CI/CD Pipeline: GitHub Actions, Docker, EC2 and Nginx</p>
       <h1>Lights out. Live in <span id="ttl">about 90 seconds</span>.</h1>
     </div>
-    <p class="pill" id="status" role="status"><span class="dot"></span><span id="status-text">Checking</span></p>
+    <div class="top">
+      <a class="play" href="/play">Play SAM-GP</a>
+      <p class="pill" id="status" role="status"><span class="dot"></span><span id="status-text">Checking</span></p>
+    </div>
   </header>
 
   <div class="grid">

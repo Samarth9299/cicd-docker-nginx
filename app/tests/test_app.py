@@ -30,6 +30,10 @@ def test_index_shows_deployed_commit(client, monkeypatch):
     assert b"<code>abc1234</code>" in page
 
 
+def test_dashboard_links_to_the_game(client):
+    assert b'href="/play">Play SAM-GP</a>' in client.get("/").data
+
+
 def test_play_serves_the_game(client):
     for path in ("/play", "/play/"):
         resp = client.get(path)
