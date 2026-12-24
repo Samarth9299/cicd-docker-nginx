@@ -95,6 +95,8 @@ Every image is kept on Docker Hub under its commit SHA. To go back manually:
 ssh ubuntu@<EC2_HOST> "deploy-app <dockerhub-user>/cicd-demo <older-sha>"
 ```
 
+Results from a real deployment and rollback are in [docs/deployment-test.md](docs/deployment-test.md).
+
 ## Known limitation
 
 A single container is replaced in place, so there is a few-second gap while it restarts. Next step: run two containers behind an Nginx `upstream` (blue-green) for true zero-downtime deploys.
