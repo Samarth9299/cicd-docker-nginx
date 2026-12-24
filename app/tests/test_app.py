@@ -30,6 +30,14 @@ def test_index_shows_deployed_commit(client, monkeypatch):
     assert b"<code>abc1234</code>" in page
 
 
+def test_play_serves_the_game(client):
+    for path in ("/play", "/play/"):
+        resp = client.get(path)
+        assert resp.status_code == 200
+        assert resp.mimetype == "text/html"
+        assert b"<title>SAM-GP" in resp.data
+
+
 def test_info_has_version_fields(client):
     data = client.get("/api/info").get_json()
     for key in ("version", "commit", "hostname", "started_at"):

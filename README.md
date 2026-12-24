@@ -41,7 +41,8 @@ Every push to `main` is **tested, built into a Docker image, pushed to Docker Hu
 
 ```
 app/
-  app.py                 # Flask app: /, /health, /api/info
+  app.py                 # Flask app: /, /play, /health, /api/info
+  static/sam-gp.html     # SAM-GP racing game, copied from Samarth9299/SAM-GP
   requirements*.txt
   tests/test_app.py      # pytest unit tests
 Dockerfile

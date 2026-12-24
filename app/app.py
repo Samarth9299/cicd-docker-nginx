@@ -2,6 +2,7 @@
 
 Endpoints:
   /         - live page: pipeline run, health checks and rollback recording
+  /play     - SAM-GP, a 3D racing game (one static HTML file)
   /health   - health check used by Docker, the deploy script and Nginx monitoring
   /api/info - JSON with version, commit and hostname (handy for verifying deploys)
 """
@@ -29,6 +30,12 @@ def index():
         started_at=STARTED_AT,
         repo=REPO,
     )
+
+
+@app.get("/play", strict_slashes=False)
+def play():
+    # Copied from https://github.com/Samarth9299/SAM-GP
+    return app.send_static_file("sam-gp.html")
 
 
 @app.get("/health")
