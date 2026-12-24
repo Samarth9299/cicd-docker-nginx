@@ -47,3 +47,11 @@ The script exits with an error after a rollback, so the pipeline would show the 
 - **A failed release still causes downtime.** The old container is removed before the new one is checked, so the site was down for about 38 seconds. Running two containers and switching Nginx between them (blue-green) would avoid that.
 - **HTTPS was not tested**, because it needs a domain name.
 - **SSH had to be open to GitHub's runners**, which use changing addresses. AWS Systems Manager would remove the need for an open SSH port.
+
+## Rebuilding the server
+
+The first server was deleted after the test. A second one was then created and set up by `scripts/setup-ec2.sh` at first boot, with no manual installation. Only the `EC2_HOST` secret had to change.
+
+Before the pipeline ran, Nginx was up with no app behind it:
+
+![New server before the deployment](images/rebuild-before.jpg)
