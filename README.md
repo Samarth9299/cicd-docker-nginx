@@ -1,5 +1,7 @@
 # CI/CD Pipeline with GitHub Actions, Docker and Nginx
 
+![Live dashboard showing the pipeline run, health checks and rollback recording](docs/images/dashboard.jpg)
+
 [![ci-cd](https://github.com/Samarth9299/cicd-docker-nginx/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/Samarth9299/cicd-docker-nginx/actions/workflows/ci-cd.yml)
 
 Every push to `main` is **tested, built into a Docker image, pushed to Docker Hub and deployed to an AWS EC2 instance** behind **Nginx** (reverse proxy with SSL termination). There are no manual deployment steps, and the same tested image goes from commit to production.
